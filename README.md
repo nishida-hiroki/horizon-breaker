@@ -66,11 +66,11 @@ git push origin v0.1.0
 
 ## 見本画像の撮り方
 
-`docs/` の画像はゲームを自動操縦させて撮っている（Linux なら X11 で動かすと確実）。
+`docs/` の画像はゲームを自動操縦させて撮っている（Linux なら X11 で動かすと確実）。`HB_SEED` を付けると毎回同じ展開になる。
 
 ```
-# 0〜20 秒を 15 fps で rec/00001.ppm から保存して終了
-HB_AUTOPLAY=1 HB_REC=rec HB_REC_FPS=15 HB_REC_TO=20 cargo run --release
+# 0〜20 秒を 15 fps で rec/00001.ppm から保存して終了（play.gif は HB_SEED=61 の 1.1〜6 秒）
+HB_AUTOPLAY=1 HB_SEED=61 HB_REC=rec HB_REC_FPS=15 HB_REC_TO=20 cargo run --release
 
 # 前方の遠くに遅い敵を出して、遠距離で撃ち落とす（far-kill の撮影用）
 HB_AUTOPLAY=1 HB_AUTOPLAY_FAR=1 HB_REC=rec HB_REC_FPS=15 HB_REC_TO=10 cargo run --release

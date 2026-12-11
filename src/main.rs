@@ -531,7 +531,9 @@ impl Game {
             })
             .collect();
         // 景色は誰が見ても同じになるよう決まった種で作り、そのあとは起動ごとに変える
-        let rng = Rng(fresh_u64() as u32 | 1);
+        // 見本撮影用: HB_SEED で乱数を固定する（同じ展開を撮り直せる）
+        let seed = std::env::var("HB_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or_else(|| fresh_u64() as u32);
+        let rng = Rng(seed | 1);
         let autoplay = std::env::var("HB_AUTOPLAY").is_ok();
         let auto_versus = std::env::var("HB_VERSUS_AUTO").is_ok();
         let mut g = Self {
