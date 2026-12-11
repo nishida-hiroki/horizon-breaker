@@ -8,6 +8,7 @@
 //!
 //! VERSUS: 相手のホスト名を入れて mDNS で引き、1 対 1 で戦う（先に 5 機落とした方の勝ち）。
 
+mod capture;
 mod net;
 
 use std::f32::consts::{PI, TAU};
@@ -623,7 +624,13 @@ impl Game {
             } else {
                 Kind::Fighter
             };
-            let pos = add(self.pos, mul(self.rng.dir(), self.rng.range(45.0, 75.0)));
+            let mut pos = add(self.pos, mul(self.rng.dir(), self.rng.range(45.0, 75.0)));
+            let far = std::env::var("HB_AUTOPLAY_FAR").is_ok();
+            if far {
+                // 見本撮影用: 前方の遠くに、ゆっくり動く敵を出す
+                let side = add(mul(self.basis.r, self.rng.range(-25.0, 25.0)), mul(self.basis.u, self.rng.range(-15.0, 15.0)));
+                pos = add(add(self.pos, mul(self.basis.f, self.rng.range(90.0, 130.0))), side);
+            }
             let basis = Basis::IDENTITY.steer(sub(self.pos, pos), PI);
             let orbit = mul(self.rng.dir(), self.rng.range(6.0, 14.0));
             let (speed, hp) = match kind {
@@ -631,6 +638,7 @@ impl Game {
                 Kind::Scout => (14.0 + self.wave as f32 * 0.5, 1),
                 Kind::Hauler => (6.0, 8),
             };
+            let speed = if far { speed * 0.15 } else { speed };
             self.enemies.push(Enemy { kind, pos, basis, speed, hp, fire_cd: self.rng.range(1.0, 3.0), hit: 0.0, orbit });
         }
         self.texts.found = format!("WAVE {}", self.wave);
@@ -1262,6 +1270,10 @@ impl Game {
         if z < 0.0 {
             return (0.0, 1.0, false);
         }
+        // 見本撮影用: HB_AUTOPLAY_FAR なら狙いが十分合ってから撃つ
+        if std::env::var("HB_AUTOPLAY_FAR").is_ok() {
+            return ((y / n * 6.0).clamp(-1.0, 1.0), (x / n * 6.0).clamp(-1.0, 1.0), z / n > 0.998);
+        }
         ((y / n * 6.0).clamp(-1.0, 1.0), (x / n * 6.0).clamp(-1.0, 1.0), z / n > 0.97)
     }
 }
@@ -1753,8 +1765,11 @@ impl Game {
 
 impl eframe::App for Game {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
-        let t = ctx.input(|i| i.time);
-        let dt = ctx.input(|i| i.stable_dt).clamp(0.001, 0.05);
+        let t = capture::time(ctx);
+        let dt = match capture::frame_dt() {
+            Some(dt) => dt,
+            None => ctx.input(|i| i.stable_dt).clamp(0.001, 0.05),
+        };
         self.update(ctx, t, dt);
         egui::CentralPanel::default().frame(egui::Frame::new()).show(ctx, |ui| {
             let rect = ui.max_rect();
@@ -1766,32 +1781,7 @@ impl eframe::App for Game {
         let list: Vec<(fx::Kind, f32)> = self.fx.iter().map(|(k, s)| (*k, (t - s) as f32)).collect();
         let center = ctx.content_rect().center();
         fx::draw_all(ctx, &list, t, &fx::Anchors { origin: self.radar_center, target: center, texts: &self.texts });
-        dev_screenshot(ctx, t);
+        capture::after_frame(ctx, t);
         ctx.request_repaint();
-    }
-}
-
-/// 画面確認用: HB_SHOT=<path.ppm> で、HB_SHOT_AFTER 秒（既定 4）後に画面を保存して終了する。
-fn dev_screenshot(ctx: &Context, t: f64) {
-    let Ok(path) = std::env::var("HB_SHOT") else { return };
-    let delay: f64 = std::env::var("HB_SHOT_AFTER").ok().and_then(|s| s.parse().ok()).unwrap_or(4.0);
-    let id = egui::Id::new("shot");
-    if t > delay && !ctx.data_mut(|d| *d.get_temp_mut_or(id, false)) {
-        ctx.data_mut(|d| d.insert_temp(id, true));
-        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
-    }
-    let image = ctx.input(|i| {
-        i.events.iter().find_map(|e| match e {
-            egui::Event::Screenshot { image, .. } => Some(image.clone()),
-            _ => None,
-        })
-    });
-    if let Some(img) = image {
-        let mut out = format!("P6\n{} {}\n255\n", img.size[0], img.size[1]).into_bytes();
-        for p in &img.pixels {
-            out.extend_from_slice(&[p.r(), p.g(), p.b()]);
-        }
-        let _ = std::fs::write(&path, out);
-        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 }
