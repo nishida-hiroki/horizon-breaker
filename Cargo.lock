@@ -1997,7 +1997,7 @@ dependencies = [
 [[package]]
 name = "sf-hud"
 version = "0.1.0"
-source = "git+https://github.com/nishida-hiroki/sf-hud#02b96c38bcd89de600907d3ae1a90bf70869112b"
+source = "git+https://github.com/nishida-hiroki/sf-hud#05a901bc3f73a948074e2c1da60d3d62bfe382ec"
 dependencies = [
  "egui",
 ]

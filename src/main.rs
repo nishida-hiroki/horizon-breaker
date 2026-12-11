@@ -644,7 +644,7 @@ impl Game {
         self.texts.found = format!("WAVE {}", self.wave);
         self.texts.found_many = "{n} HOSTILES INBOUND".into();
         self.texts.found_one = "1 HOSTILE INBOUND".into();
-        self.fx.push((fx::Kind::Found(n as usize), t));
+        self.fx.push((fx::Kind::Announce(n as usize), t));
     }
 
     fn kill(&mut self, i: usize, t: f64) {
@@ -794,7 +794,7 @@ impl Game {
         self.rival = Some(Rival { id, name: name.clone(), addr, match_id, last_rx: t, pos: theirs, basis, speed: 10.0, alive: true, invuln: true, rx_at: t, hit: 0.0 });
         self.texts.found = "DUEL START".into();
         self.texts.found_one = format!("VS {name}  -  FIRST TO {DUEL_WIN}");
-        self.fx.push((fx::Kind::Found(1), t));
+        self.fx.push((fx::Kind::Announce(1), t));
     }
 
     fn respawn(&mut self, t: f64) {
@@ -825,7 +825,7 @@ impl Game {
             self.duel_note = "VICTORY".into();
             self.texts.found = "VICTORY".into();
             self.texts.found_one = format!("{} - {}", self.wins, self.losses);
-            self.fx.push((fx::Kind::Found(1), t + 1.2));
+            self.fx.push((fx::Kind::Announce(1), t + 1.2));
         } else {
             self.duel_note = "DEFEAT".into();
             self.texts.not_found = "DEFEAT".into();
