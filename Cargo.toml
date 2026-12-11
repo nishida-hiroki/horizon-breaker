@@ -1,0 +1,26 @@
+[package]
+name = "horizon-breaker"
+version = "0.1.0"
+edition = "2024"
+description = "sf-hud を使った 3D シューティング"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/nishida-hiroki/horizon-breaker"
+publish = false
+
+[dependencies]
+sf-hud = { git = "https://github.com/nishida-hiroki/sf-hud" }
+egui = "0.33"
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+mdns-sd = "0.22.1"
+
+# GNOME の Wayland はウィンドウ枠をアプリ側で描く必要がある（ないと閉じるボタンが出ない）
+[target.'cfg(target_os = "linux")'.dependencies]
+winit = { version = "0.30", default-features = false, features = ["wayland-csd-adwaita"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+
+# 開発中も描画が重くならないように最適化する
+[profile.dev]
+opt-level = 2
